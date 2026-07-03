@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planificación de Campañas II - Cátedra Solares Costa</title>
+<style>
+  :root{
+    --bg1:#1e1628;
+    --bg2:#2a1e40;
+    --pink:#F8C8DC;
+    --green:#CDECCF;
+    --blue:#CFEFFF;
+    --yellow:#FFF4B8;
+    --ring:#e8d5f5;
+    --text:#f0ecf8;
+    --dark:#2a1a3e;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    padding:0;
+    height:100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: radial-gradient(circle at 50% 20%, var(--bg2), var(--bg1));
+    color:var(--text);
+    overflow:hidden;
+  }
+  .wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    height:100%;
+    padding:24px 10px 24px;
+    gap:24px;
+  }
+  h1{
+    text-align:center;
+    font-size:clamp(1.1rem,2.4vw,2rem);
+    margin:0;
+    letter-spacing:0.5px;
+    text-shadow:0 0 22px rgba(248,200,220,0.55);
+  }
+  h1 .sub{
+    display:block;
+    font-size:0.55em;
+    font-weight:400;
+    opacity:0.75;
+    margin-top:4px;
+  }
+  .stage{
+    position:relative;
+    width:min(56vh,480px);
+    height:min(56vh,480px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+  }
+  .pointer{
+    position:absolute;
+    top:-6px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0;
+    height:0;
+    border-left:22px solid transparent;
+    border-right:22px solid transparent;
+    border-top:38px solid var(--ring);
+    filter:drop-shadow(0 0 8px rgba(34, 34, 34, 0.8));
+    z-index:5;
+  }
+  #wheel{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    display:block;
+    box-shadow:
+      0 0 0 7px #3d2c5e,
+      0 0 0 11px var(--ring),
+      0 10px 40px rgba(0,0,0,0.5);
+    transition: transform 5.5s cubic-bezier(0.12,0.67,0.18,1);
+  }
+  .hub{
+    position:absolute;
+    width:18%;
+    height:18%;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #fff8 60%, #b8a8d8 100%);
+    border:3px solid var(--ring);
+    z-index:4;
+    box-shadow:0 0 20px rgba(0,0,0,0.5);
+  }
+  #spinBtn{
+    margin-top:0;
+    padding:12px 38px;
+    font-size:1.1rem;
+    font-weight:700;
+    letter-spacing:1px;
+    color:var(--dark);
+    background: linear-gradient(135deg, var(--pink), var(--green));
+    border:none;
+    border-radius:40px;
+    cursor:pointer;
+    box-shadow:0 6px 20px rgba(248,200,220,0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    text-transform:uppercase;
+  }
+  #spinBtn:hover{ transform:translateY(-2px); box-shadow:0 9px 26px rgba(248,200,220,0.55); }
+  #spinBtn:active{ transform:translateY(1px); }
+  #spinBtn:disabled{ opacity:0.5; cursor:not-allowed; transform:none; }
+
+  .overlay{
+    position:fixed;
+    inset:0;
+    background: rgba(18,10,32,0.94);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:5vw;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity 0.45s ease;
+    z-index:50;
+    text-align:center;
+  }
+  .overlay.show{
+    opacity:1;
+    pointer-events:auto;
+  }
+  .overlay .question{
+    font-size:clamp(1.6rem,4.4vw,3.4rem);
+    font-weight:700;
+    line-height:1.3;
+    max-width:1100px;
+    text-shadow:0 0 35px rgba(248,200,220,0.5);
+    animation: pop 0.5s ease;
+  }
+  @keyframes pop{
+    0%{ transform:scale(0.85); opacity:0; }
+    100%{ transform:scale(1); opacity:1; }
+  }
+  .overlay .hint{
+    position:absolute;
+    bottom:30px;
+    font-size:0.95rem;
+    opacity:0.55;
+  }
+  .overlay .close{
+    position:absolute;
+    top:24px;
+    right:32px;
+    font-size:1.8rem;
+    cursor:pointer;
+    opacity:0.6;
+    background:none;
+    border:none;
+    color:var(--text);
+  }
+  .overlay .close:hover{ opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Planificación de Campañas I<span class="sub">Cátedra Acorinti</span></h1>
+
+  <div class="stage">
+    <div class="pointer"></div>
+    <svg id="wheel" viewBox="0 0 500 500"></svg>
+    <div class="hub"></div>
+  </div>
+
+  <button id="spinBtn">Girar</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <button class="close" id="closeBtn" title="Cerrar">✕</button>
+  <div class="question" id="questionText"></div>
+  <div class="hint">Hacé click en cualquier lado para cerrar y volver a girar</div>
+</div>
+
+<script>
+const questions = [
+  "¿Qué fue lo más difícil de resolver y cómo lo hiciste?",
+  "¿Qué fortaleza y qué debilidad podés destacar a lo largo de tu cursada?",
+  "¿Cuáles fueron los pros y contras de tu desarrollo individual de trabajar en equipo?",
+  "¿Qué pieza representa mejor el sistema y por qué?",
+  "¿Cuál fue el mayor riesgo que tomaron como equipo en el desarrollo de la campaña?",
+  "¿Qué parte del proceso creativo, tanto de branding como de campaña, te costó más desarrollar? ¿Por qué?",
+  "Imagina y desarrolla en este momento una definición de creatividad",
+  "Imagina y desarrolla en este momento una definición de campaña publicitaria",
+  "¿Qué aspecto crees que tiene todavía margen de mejora?, ¿Qué crees que funciona?",
+  "¿Qué habilidad has descubierto que no sabías que tenías?",
+  "¿Crees que tienes una campaña abierta o cerrada? Explícame sus diferencias",
+  "¿Qué pieza se despega del sistema? ¿Por qué?"
+];
+
+const colors = ["#F8C8DC","#CDECCF","#CFEFFF","#FFF4B8","#F8C8DC","#CDECCF","#CFEFFF","#FFF4B8","#F8C8DC","#CDECCF","#CFEFFF","#FFF4B8"];
+
+const wheel = document.getElementById('wheel');
+const n = questions.length;
+const cx = 250, cy = 250, r = 248;
+
+function describeSlice(i){
+  const angleStep = 360 / n;
+  const startAngle = i * angleStep;
+  const endAngle = startAngle + angleStep;
+  const start = polar(cx, cy, r, startAngle);
+  const end = polar(cx, cy, r, endAngle);
+  const largeArc = angleStep > 180 ? 1 : 0;
+  return `M${cx},${cy} L${start.x},${start.y} A${r},${r} 0 ${largeArc} 1 ${end.x},${end.y} Z`;
+}
+function polar(cx, cy, r, angleDeg){
+  const a = (angleDeg - 90) * Math.PI / 180;
+  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+}
+
+for(let i=0;i<n;i++){
+  const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+  path.setAttribute("d", describeSlice(i));
+  path.setAttribute("fill", colors[i % colors.length]);
+  path.setAttribute("stroke", "#7a6a9a");
+  path.setAttribute("stroke-width", "2");
+  wheel.appendChild(path);
+
+  // number label
+  const midAngle = (i + 0.5) * (360/n);
+  const labelPos = polar(cx, cy, r*0.72, midAngle);
+  const text = document.createElementNS("http://www.w3.org/2000/svg","text");
+  text.setAttribute("x", labelPos.x);
+  text.setAttribute("y", labelPos.y);
+  text.setAttribute("fill", "#1a1530");
+  text.setAttribute("font-size", "26");
+  text.setAttribute("font-weight", "800");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("dominant-baseline", "middle");
+  text.setAttribute("transform", `rotate(${midAngle}, ${labelPos.x}, ${labelPos.y})`);
+  text.textContent = (i+1);
+  wheel.appendChild(text);
+}
+
+// --- Audio (Web Audio API, sin archivos externos) ---
+let audioCtx;
+function getCtx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function tick(){
+  const ctx = getCtx();
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = "square";
+  o.frequency.value = 1000;
+  g.gain.value = 0.06;
+  o.connect(g); g.connect(ctx.destination);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.05);
+  o.stop(ctx.currentTime + 0.06);
+}
+function winSound(){
+  const ctx = getCtx();
+  const freqs = [523.25, 659.25, 783.99, 1046.50];
+  freqs.forEach((f, idx)=>{
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "triangle";
+    o.frequency.value = f;
+    g.gain.value = 0.0001;
+    o.connect(g); g.connect(ctx.destination);
+    const t = ctx.currentTime + idx*0.12;
+    o.start(t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t+0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.4);
+    o.stop(t+0.42);
+  });
+}
+
+// ticking sound during spin
+let tickInterval = null;
+function startTicking(durationMs){
+  let elapsed = 0;
+  let delay = 60;
+  function loop(){
+    if(elapsed >= durationMs) return;
+    tick();
+    delay = Math.min(delay * 1.045, 300);
+    elapsed += delay;
+    tickInterval = setTimeout(loop, delay);
+  }
+  loop();
+}
+
+// --- Spin logic ---
+let currentRotation = 0;
+let spinning = false;
+const spinBtn = document.getElementById('spinBtn');
+const overlay = document.getElementById('overlay');
+const questionText = document.getElementById('questionText');
+const closeBtn = document.getElementById('closeBtn');
+
+spinBtn.addEventListener('click', () => {
+  if(spinning) return;
+  spinning = true;
+  spinBtn.disabled = true;
+
+  getCtx(); // unlock audio on user gesture
+
+  const angleStep = 360 / n;
+  const randomIndex = Math.floor(Math.random() * n);
+  // we want the randomIndex slice to end up under the pointer (angle 0 / top)
+  // slice i occupies [i*step, (i+1)*step]; its center is at i*step + step/2
+  const sliceCenter = randomIndex * angleStep + angleStep/2;
+  const extraSpins = 6 + Math.floor(Math.random()*3); // 6-8 full turns
+  const randomJitter = (Math.random()*angleStep*0.6) - (angleStep*0.3);
+
+  // target rotation so that sliceCenter ends at top (0deg), accounting for current rotation
+  const targetMod = (360 - sliceCenter + randomJitter + 360) % 360;
+  const currentMod = ((currentRotation % 360) + 360) % 360;
+  let delta = targetMod - currentMod;
+  if(delta < 0) delta += 360;
+  const finalRotation = currentRotation + extraSpins*360 + delta;
+
+  wheel.style.transform = `rotate(${finalRotation}deg)`;
+  currentRotation = finalRotation;
+
+  startTicking(5400);
+
+  setTimeout(() => {
+    winSound();
+    questionText.textContent = questions[randomIndex];
+    overlay.classList.add('show');
+    spinning = false;
+    spinBtn.disabled = false;
+  }, 5600);
+});
+
+function closeOverlay(){
+  overlay.classList.remove('show');
+}
+overlay.addEventListener('click', closeOverlay);
+closeBtn.addEventListener('click', (e)=>{ e.stopPropagation(); closeOverlay(); });
+</script>
+
+</body>
+</html>
